@@ -257,14 +257,27 @@ async def health_check():
 @app.get("/api/llm/options")
 async def llm_options():
     """Возвращает доступные LLM-провайдеры и текущий выбор по .env."""
-    from config import LLM_PROVIDER, GROQ_MODEL, OLLAMA_MODEL, ARIO_MODEL
+    from config import (LLM_PROVIDER, GROQ_MODEL, OLLAMA_MODEL, ARIO_MODEL,
+                        CUSTOM_LLM_BASE_URL, CUSTOM_LLM_MODEL)
 
     def uniq(items: list[str]) -> list[str]:
-        return list(dict.fromkeys(items))
+        return list(dict.fromkeys(item for item in items if item))
+
+    providers = []
+    # Свой OpenAI-совместимый сервер (vLLM и т. п.): в списке, когда он прописан в
+    # .env или выбран провайдером. Без него страница при LLM_PROVIDER=custom
+    # оставляла поле пустым, а выбор другого пункта уводил запрос мимо .env.
+    if CUSTOM_LLM_BASE_URL or LLM_PROVIDER == "custom":
+        providers.append({
+            "id": "custom",
+            "label": "Свой сервер (custom)",
+            "default_model": CUSTOM_LLM_MODEL,
+            "models": uniq([CUSTOM_LLM_MODEL]),
+        })
 
     return {
         "current_provider": LLM_PROVIDER,
-        "providers": [
+        "providers": providers + [
             {
                 "id": "ario",
                 "label": "Ario",

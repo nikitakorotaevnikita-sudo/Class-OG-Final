@@ -42,7 +42,13 @@
   function updateModelDatalist() {
     const config = selectedProviderConfig();
     const datalist = $('llm-models');
-    if (!datalist || !config) return;
+    if (!config) {
+      // Провайдера из .env нет в списке: запрос уйдёт без провайдера, и сервис
+      // возьмёт его из своих настроек — так и показываем вместо «загрузки».
+      $('llm-status').textContent = 'LLM: из настроек сервиса';
+      return;
+    }
+    if (!datalist) return;
     datalist.innerHTML = '';
     for (const model of config.models || []) {
       const opt = document.createElement('option');
